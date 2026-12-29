@@ -4,7 +4,7 @@ import type { FleetSnapshot } from "./fleet-types";
 import type { TerminalSnapshot } from "./terminal-types";
 
 export { redactTerminal, terminalExcerpt } from "./terminal-text.ts";
-import { terminalExcerpt } from "./terminal-text.ts";
+import { doingLine, terminalExcerpt } from "./terminal-text.ts";
 
 export async function readTerminal(botId: string, fleet: FleetSnapshot, configs = serviceConfigs(), fetcher: typeof fetch = fetch): Promise<TerminalSnapshot> {
   const fail = (error: string): TerminalSnapshot => ({ botId, content: "", capturedAt: Date.now(), status: "unavailable", error });
@@ -28,7 +28,7 @@ export async function readTerminal(botId: string, fleet: FleetSnapshot, configs 
     if (body.length > 2_000_000) return fail("Capture too large");
     const data = JSON.parse(body);
     if (data.error || typeof data.content !== "string") return fail("Source did not provide a terminal capture");
-    return { botId, content: terminalExcerpt(data.content), capturedAt: Date.now(), status: "live" };
+    return { botId, content: terminalExcerpt(data.content), doing: doingLine(data.content), capturedAt: Date.now(), status: "live" };
   } catch {
     return fail("Capture unavailable — source disconnected or timed out");
   }
