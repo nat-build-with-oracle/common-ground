@@ -327,6 +327,17 @@ kbd { font: 10px/1.4 var(--mono); padding: 1px 4px; border: 1px solid var(--line
   .travel-stops small { display: none; }
   .field-atlas { bottom: 137px; }
 }
+/* Up to 1600 px the two walking bars lie above the travel deck: under the masthead they covered the tools and your own tag. */
+@media (min-width: 721px) and (max-width: 1600px) {
+  .walk-hint { top: auto; left: auto; right: 24px; bottom: 200px; max-width: calc(100vw - 400px); transform: none; }
+  .walking-as-chip { top: auto; left: auto; right: 24px; bottom: 262px; transform: none; }
+  .caption:has(~ .walk-hint) { bottom: 306px; }
+}
+@media (max-height: 650px) and (min-width: 721px) and (max-width: 1600px) {
+  .walk-hint { bottom: 142px; }
+  .walking-as-chip { bottom: 204px; }
+  .caption:has(~ .walk-hint) { bottom: 248px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
