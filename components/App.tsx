@@ -8,6 +8,7 @@ import SessionUrl from "./SessionUrl";
 import SourceGate from "./source/source.gate";
 import { followFleet, loadTheme, useOffice } from "./store";
 import TerminalPopup from "./term/term.popup";
+import Tags from "./Tags";
 import TerminalStreams from "./TerminalStreams";
 
 /** Fetch the terminal (xterm) bundle shortly after the first paint, so the first one you open appears at once. */
@@ -26,7 +27,7 @@ export default function App() {
   return (
     <main className="app">
       <div className="scene-stage" aria-label="3D Oracle town"><Office /></div>
-      <Hud /><TerminalStreams /><TerminalPopup /><SessionUrl /><SourceGate />
+      <Hud /><Tags /><TerminalStreams /><TerminalPopup /><SessionUrl /><SourceGate />
     </main>
   );
 }

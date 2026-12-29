@@ -1,6 +1,6 @@
 "use client";
-// One citizen in the scene: a body that follows its walker, a physics capsule balls bounce off, and a floating
-// label with what they are doing, their name, and a peek at their terminal while you look at them.
+// One citizen in the scene: a body that follows its walker, a physics capsule balls bounce off, and a tag: who is
+// at work and at what, in one line. Their terminal comes up only while you look at them. (Tags.tsx keeps tags apart.)
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { CapsuleCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
@@ -28,13 +28,20 @@ function doing(bot: OracleBot, rt?: Rt) {
 type Hit = { at: number; text: string };
 const COMPLAINT_MS = 2500; // how long "ouch" stays up after a ball hits them
 
-/** Their terminal: the whole visible screen while you look at them, the last two lines otherwise. Click for full screen. */
-function TerminalPeek({ bot, terminal, close }: { bot: OracleBot; terminal: TerminalSnapshot; close: boolean }) {
+/** Somebody at work whom you do not look at: name, what they do, since when. Click for their screen. */
+function WorkTag({ bot, terminal }: { bot: OracleBot; terminal?: TerminalSnapshot }) {
+  const { what = "", since = "" } = terminal?.doing ?? {};
+  const open = (event: { stopPropagation(): void }) => { event.stopPropagation(); setOffice({ selected: bot.id, terminalFull: bot.id }); };
+  return <button className="work-tag" title={[bot.name, what].filter(Boolean).join(": ")} onClick={open}><i style={{ background: bot.color }} /><b>{bot.name}</b><span>{what || "working"}</span>{since && <em>{since}</em>}</button>;
+}
+
+/** Their terminal, the last lines of it, while you look at them. Click for full screen. */
+function TerminalPeek({ bot, terminal }: { bot: OracleBot; terminal: TerminalSnapshot }) {
   const live = terminal.status === "live";
-  const screen = live ? (close ? terminal.content : terminal.content.split("\n").slice(-2).join("\n")) || "(terminal is blank)" : terminal.error;
+  const screen = live ? terminal.content || "(terminal is blank)" : terminal.error;
   const open = (event: { stopPropagation(): void }) => { event.stopPropagation(); setOffice({ selected: bot.id, terminalFull: bot.id }); };
   return (
-    <div className={`terminal-cloud ${terminal.status} ${close ? "" : "compact"}`} style={{ pointerEvents: "auto", cursor: "zoom-in" }} title="Open full screen" onClick={open}>
+    <div className={`terminal-cloud ${terminal.status}`} style={{ pointerEvents: "auto", cursor: "zoom-in" }} title="Open full screen" onClick={open}>
       <header><span>⌘ {bot.name}</span><small>{live ? "⤢ FULL SCREEN" : "UNAVAILABLE"}</small></header>
       <pre>{screen}</pre>
     </div>
@@ -45,9 +52,10 @@ function Label({ bot, rt, hit, now, close, terminal }: { bot: OracleBot; rt?: Rt
   const complaint = hit && now - hit.at < COMPLAINT_MS ? `😵 ${hit.text}` : null;
   return (
     <Html center position={[0, 2.05, 0]} zIndexRange={[close ? 60 : 30, 0]} style={{ pointerEvents: "none" }}>
-      <div className={close ? "marker near" : "marker"}>
-        {terminal && <TerminalPeek bot={bot} terminal={terminal} close={close} />}
-        <div className={bot.status === "blocked" ? "marker-line ask" : "marker-line"}>{complaint ?? doing(bot, rt)}</div>
+      <div className={close ? "marker near" : "marker"} data-tag={close ? "near" : bot.status === "blocked" ? "ask" : "work"}>
+        {close && terminal && <TerminalPeek bot={bot} terminal={terminal} />}
+        {!close && bot.working && !complaint ? <WorkTag bot={bot} terminal={terminal} />
+          : <div className={bot.status === "blocked" ? "marker-line ask" : "marker-line"}>{complaint ?? (close ? "" : `${bot.name} · `) + doing(bot, rt)}</div>}
         {close && <div className="marker-name" style={{ background: bot.color }}>{bot.name}</div>}
       </div>
     </Html>

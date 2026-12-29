@@ -5,7 +5,7 @@
 import type { FleetSnapshot, OracleBot } from "@/lib/fleet-types";
 import type { TerminalSnapshot } from "@/lib/terminal-types";
 import { fleetSnapshot, mapHerdr } from "@/lib/fleet";
-import { fullScreen, terminalExcerpt } from "@/lib/terminal-text";
+import { doingLine, fullScreen, terminalExcerpt } from "@/lib/terminal-text";
 import { parseHost, type HostChoice } from "@/lib/hosted";
 
 export const HOSTED = process.env.NEXT_PUBLIC_OFFICE_HOSTED === "1";
@@ -71,7 +71,8 @@ export async function loadClouds(ids: string[], bots: OracleBot[], signal?: Abor
     const bot = bots.find(candidate => candidate.id === botId);
     try {
       if (!bot) throw new Error("Agent not in the connected fleet");
-      return { botId, content: terminalExcerpt(await capture(bot, signal)), capturedAt: Date.now(), status: "live" as const };
+      const screen = await capture(bot, signal);
+      return { botId, content: terminalExcerpt(screen), doing: doingLine(screen), capturedAt: Date.now(), status: "live" as const };
     } catch (error) { return { botId, content: "", capturedAt: Date.now(), status: "unavailable" as const, error: error instanceof Error ? error.message : "Capture unavailable" }; }
   }));
 }
