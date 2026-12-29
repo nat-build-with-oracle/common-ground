@@ -135,7 +135,7 @@ export default function Human({ world, nav }: { world: World; nav: Nav | null })
     <group ref={root} position={[rt.x, 0, rt.z]}>
       <Suspense fallback={null}><Citizen id={possessed?.id ?? "human:you"} rt={rt} status={possessed?.status ?? "idle"} /></Suspense>
       <mesh rotation-x={-Math.PI / 2} position-y={.04}><ringGeometry args={[.42, .53, 28]} /><meshBasicMaterial color={possessed?.color ?? "#ffcf5a"} transparent opacity={.9} /></mesh>
-      <Html position={[0, 2.05, 0]} center zIndexRange={[70, 0]} style={{ pointerEvents: "none" }}><div className="marker near"><div className="marker-name you" style={possessed ? { background: possessed.color } : undefined}>{possessed ? `${possessed.name} · you` : "You"}</div></div></Html>
+      <Html position={[0, 2.05, 0]} center zIndexRange={[70, 0]} style={{ pointerEvents: "none" }}><div className="marker near" data-tag="near"><div className="marker-name you" style={possessed ? { background: possessed.color } : undefined}>{possessed ? `${possessed.name} · you` : "You"}</div></div></Html>
     </group>
   </>;
 }

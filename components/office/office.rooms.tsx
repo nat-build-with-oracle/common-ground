@@ -62,7 +62,7 @@ function District({ zone }: { zone: Zone }) {
         <meshStandardMaterial color={zone.floor} roughness={.9} />
       </RoundedBox>
       <Html center position={[0, 1.9, .2 - zone.d / 2]} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
-        <div className="zone-sign">{zone.emoji} {zone.name}</div>
+        <div className="zone-sign" data-tag="sign">{zone.emoji} {zone.name}</div>
       </Html>
     </group>
   );

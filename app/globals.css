@@ -211,21 +211,23 @@ kbd { font: 10px/1.4 var(--mono); padding: 1px 4px; border: 1px solid var(--line
 
 /* Existing Three.js HTML annotations retain their bounded sizing. */
 /* Floating label over a citizen: what they are doing, then their name. It grows a little while you look at them. */
-.marker { display: flex; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap; transform: translateY(-50%); transform-origin: 50% 100%; }
-.marker.near { transform: translateY(-50%) scale(1.12); }
+.marker { display: flex; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap; transform: translateY(calc(-50% + var(--shift, 0px))); transition: transform .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .marker { transition: none; } }
+.work-tag { display: inline-flex; align-items: center; gap: 7px; max-width: 330px; padding: 6px 11px 6px 9px; border: 1px solid #223d4b45; border-radius: 99px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 16px #223d4b26; font: 12px/1.35 var(--sans, system-ui); pointer-events: auto; cursor: zoom-in; }
+.work-tag i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.work-tag b { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; font-weight: 650; }
+.work-tag span { overflow: hidden; text-overflow: ellipsis; color: #35505c; }
+.work-tag em { flex: none; font: 11px var(--mono); font-style: normal; color: #6b7b80; }
 .marker-line { position: relative; width: max-content; max-width: 250px; padding: 6px 9px; border: 1px solid #223d4b60; border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 16px #223d4b26; font-size: 11px; text-align: center; white-space: normal; }
 .marker-line.ask { border-color: var(--coral); color: #8c2f1b; }
 .marker-name { padding: 2px 8px; border: 1px solid #223d4b45; border-radius: 5px; color: #163227; font-size: 9px; font-weight: 500; }
-.zone-sign { padding: 4px 7px; border-radius: 5px; background: #f6f0dfeb; color: var(--ink); border: 1px solid #223d4b35; font: 9px var(--mono); white-space: nowrap; }
+.zone-sign.aside { opacity: 0; }
+.zone-sign { transition: opacity .2s; padding: 4px 7px; border-radius: 5px; background: #f6f0dfeb; color: var(--ink); border: 1px solid #223d4b35; font: 9px var(--mono); white-space: nowrap; }
 .terminal-cloud { width: min(360px, 75vw); overflow: hidden; border: 1px solid #618ca9; border-radius: 8px; background: #223d4bf5; box-shadow: 0 10px 24px #06170d30; text-align: left; }
 .terminal-cloud header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 9px; background: #304e5d; border-bottom: 1px solid #d0e2d633; font: 10px var(--mono); color: #f1f3e8; }
 .terminal-cloud header > span { overflow: hidden; text-overflow: ellipsis; }
 .terminal-cloud header small { font-size: 8px; white-space: nowrap; color: #c7d8d6; }
 .terminal-cloud pre { margin: 0; padding: 8px 10px; max-height: 162px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font: 10px/1.45 var(--mono); color: #f1f3e8; }
-.terminal-cloud.compact { width: 215px; opacity: .93; }
-.terminal-cloud.compact pre { max-height: 38px; padding: 4px 7px; font-size: 9px; }
-.terminal-cloud.compact header { font-size: 9px; padding: 4px 7px; }
-.terminal-cloud.compact header small { display: none; }
 .terminal-cloud.unavailable { border-color: #b9855a; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -291,7 +293,8 @@ kbd { font: 10px/1.4 var(--mono); padding: 1px 4px; border: 1px solid var(--line
   .walking-as-chip ~ .walk-hint { top: 307px; }
   .terminal-cloud { width: min(290px, 75vw); }
   .terminal-cloud pre { font-size: 9px; max-height: 95px; }
-  .terminal-cloud.compact { display: none; }
+  .work-tag { max-width: 220px; font-size: 11px; }
+  .work-tag em { display: none; }
   .zone-sign { font-size: 8px; padding: 3px 5px; }
 }
 @media (max-height: 650px) and (min-width: 721px) {
