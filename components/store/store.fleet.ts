@@ -39,7 +39,7 @@ export async function refreshFleet() {
       live: { ...previous.live, ...Object.fromEntries(changes.map(a => [a.botId, a])) },
       walkingAs: retainLiveResident(previous.walkingAs, bots),
       selected: bots.some(bot => bot.id === previous.selected) ? previous.selected : null,
-      terminalFull: retainLiveResident(previous.terminalFull, bots),
+      terminalFull: bots.some(bot => bot.id === previous.terminalFull) ? previous.terminalFull : null, // a lost answer does not close what you read
       terminalInput: retainLiveResident(previous.terminalInput, bots),
     });
     announce(changes);
@@ -50,7 +50,7 @@ export async function refreshFleet() {
       loading: false, connected: false, error: error instanceof Error ? error.message : "Could not reach the office server",
       bots: state.bots.map(bot => ({ ...bot, status: "offline", working: false })),
       sources: state.sources.map(source => ({ ...source, status: "offline", error: "Office connection lost" })),
-      walkingAs: null, terminalFull: null, terminalInput: null,
+      walkingAs: null, terminalInput: null, // the open terminal stays, read only
     }));
   }
 }

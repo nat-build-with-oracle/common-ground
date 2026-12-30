@@ -15,7 +15,7 @@ const THEME = {
 };
 type Full = { text: string; status: "live" | "unavailable"; error?: string; capturedAt: number };
 
-export default function XTerm({ id, live, onStatus }: { id: string; live: boolean; onStatus: (status: { live: boolean; at: number; error?: string }) => void }) {
+export default function XTerm({ id, live, keyboard, onStatus }: { id: string; live: boolean; /** While live: sends bytes to the agent, for the buttons in the head. */ keyboard?: { current: ((data: string) => void) | null }; onStatus: (status: { live: boolean; at: number; error?: string }) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const status = useRef(onStatus); status.current = onStatus;
@@ -52,12 +52,16 @@ export default function XTerm({ id, live, onStatus }: { id: string; live: boolea
           try { const message = JSON.parse(event.data) as { type?: string }; if (message.type === "attached") { status.current({ live: true, at: Date.now() }); term.focus(); } if (message.type === "detached") term.write("\r\n\x1b[33m[session detached]\x1b[0m\r\n"); } catch { /* not a control message */ }
         };
         socket.onclose = () => { if (!disposed) { term.write("\r\n\x1b[31m[connection closed]\x1b[0m\r\n"); status.current({ live: false, at: Date.now(), error: "Connection closed" }); } };
-        term.onData(data => { if (authorized() && socket?.readyState === WebSocket.OPEN) socket.send(encoder.encode(data)); });
+        const send = (data: string) => { if (authorized() && socket?.readyState === WebSocket.OPEN) socket.send(encoder.encode(data)); };
+        term.onData(send);
+        if (keyboard) keyboard.current = data => { send(data); term.focus(); };
         term.onBinary(data => { if (authorized() && socket?.readyState === WebSocket.OPEN) socket.send(Uint8Array.from(data, char => char.charCodeAt(0))); });
       } catch (error) { if (!disposed) status.current({ live: false, at: Date.now(), error: error instanceof Error ? error.message : "Terminal unavailable" }); }
     };
-    // Alt+←/→ and Alt+1–9 belong to the popup; everything else goes to the agent.
-    term.attachCustomKeyEventHandler(event => !(live && event.altKey && (/^Arrow(Left|Right)$/.test(event.key) || /^[1-9]$/.test(event.key))));
+    // Alt+←/→ and Alt+1–9 belong to the popup (Esc too: it never gets here); everything else goes to the agent,
+    // but not the repeats of a key that was already down when the keyboard was given: that press was for the button.
+    let fresh = false;
+    term.attachCustomKeyEventHandler(event => (fresh ||= !event.repeat) && !(live && event.altKey && (/^Arrow(Left|Right)$/.test(event.key) || /^[1-9]$/.test(event.key))));
     // Wait one tick for the container to have a size (xterm crashes measuring a 0×0 box).
     const open = window.setTimeout(() => {
       try { term.open(container); fit.fit(); } catch { return; }
@@ -81,8 +85,8 @@ export default function XTerm({ id, live, onStatus }: { id: string; live: boolea
       };
       void poll();
     }, 30);
-    return () => { disposed = true; window.clearTimeout(open); window.clearTimeout(timer); controller?.abort(); socket?.close(); observer.disconnect(); term.dispose(); };
-  }, [id, live]);
+    return () => { disposed = true; if (keyboard) keyboard.current = null; window.clearTimeout(open); window.clearTimeout(timer); controller?.abort(); socket?.close(); observer.disconnect(); term.dispose(); };
+  }, [id, live, keyboard]);
 
   return <div className="xterm-box" ref={box}>{!ready && <p className="xterm-wait">Opening terminal…</p>}</div>;
 }
