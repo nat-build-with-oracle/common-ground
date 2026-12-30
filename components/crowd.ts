@@ -11,7 +11,7 @@ import { goalFor, type Claims, type Goal } from "./walk/walk.goals.ts";
 export type { Goal };
 /** A walker as drawn: where it is, which way it faces, how fast it moves, and where it is headed. */
 export type Rt = { x: number; z: number; yaw: number; speed: number; arrived: boolean; goal: Goal; /** The walkable point nearest to the goal: a seat itself may stand off the mesh. */ stand: Spot; stuckFor: number };
-type Spot = { x: number; z: number };
+type Spot = { x: number; y: number; z: number };
 
 const STEP = 1 / 30;                    // the crowd advances in fixed 30 Hz steps
 const SETTLE = .35, DRIFT = .8;        // reach a spot within 35 cm; walk back if pushed 80 cm away
@@ -131,7 +131,7 @@ export class Nav {
     if (this.closed) return undefined;
     if (this.visitor) return this.visitor.rt;
     const at = this.onMesh(x, z);
-    const rt: Rt = { x: at.x, z: at.z, yaw: Math.PI, speed: 0, arrived: false, stuckFor: 0, stand: { x: at.x, z: at.z }, goal: { x: at.x, z: at.z, yaw: Math.PI, kind: "life", label: "Walking around", emoji: "🧍" } };
+    const rt: Rt = { x: at.x, z: at.z, yaw: Math.PI, speed: 0, arrived: false, stuckFor: 0, stand: at, goal: { x: at.x, z: at.z, yaw: Math.PI, kind: "life", label: "Walking around", emoji: "🧍" } };
     this.visitor = { agent: this.crowd.addAgent(at, VISITOR), rt };
     return rt;
   }
