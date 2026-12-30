@@ -47,7 +47,7 @@ function Rig({ model, clips, rt, status }: Props & { model: Object3D; clips: Cli
       pose.current.position.y = sleeping ? .45 : 0;
     }
     if (current.current.action) current.current.action.timeScale = walking ? Math.max(.25, Math.min(3, (rt?.speed ?? 0) / 1.3)) : sleeping ? 0 : status === "working" ? .35 : .12;
-    mixer.update(Math.min(delta, .05));
+    mixer.update(Math.min(delta, .1)); // twelve pictures a second at rest
   });
   return <group ref={pose}><group scale={scale} position-y={offset} dispose={null}><primitive object={model} /></group></group>;
 }
