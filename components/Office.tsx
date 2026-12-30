@@ -6,11 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { exposeForTests } from "@/lib/dev-handles";
 import { Nav } from "./crowd";
 import FootballScene from "./game/football/football.scene";
+import { useFootball } from "./game/football/football.store";
 import { Homes } from "./home/home";
 import Human from "./Human";
 import { Citizens } from "./office/office.citizens";
 import { Balls } from "./office/office.balls";
 import { PhysicsHandle } from "./office/office.dev";
+import { Pulse } from "./office/office.pulse";
 import { Director } from "./office/office.director";
 import { Reactor } from "./office/office.reactor";
 import { Rooms } from "./office/office.rooms";
@@ -49,12 +51,14 @@ const deselect = () => setOffice({ selected: null });
 
 export default function Office() {
   const world = useLayout(), nav = useCrowd(world), layer = { world, nav };
+  // Physics is only for balls: nothing to bounce, nothing to reckon.
+  const match = useFootball(state => state.match.phase !== "idle"), play = useOffice(state => state.walking || state.throwMode || state.balls.length > 0) || match;
   return (
     <>
-      <Canvas shadows dpr={[1, 1.25]} camera={{ fov: 38, near: .4, far: 3000, position: [0, 40, 40] }} onPointerMissed={deselect}
+      <Canvas shadows frameloop="demand" dpr={[1, 1.25]} camera={{ fov: 38, near: .4, far: 3000, position: [0, 40, 40] }} onPointerMissed={deselect}
         onCreated={({ gl, scene, camera }) => exposeForTests({ __three: { gl, scene, camera } })}>
         <Lights world={world} />
-        <Physics>
+        <Physics paused={!play}>
           <Rooms world={world} />
           <Citizens {...layer} />
           <Human {...layer} />
@@ -66,6 +70,7 @@ export default function Office() {
         <Homes households={world.households} />
         <Director {...layer} />
         <Reactor nav={nav} />
+        <Pulse nav={nav} />
       </Canvas>
       <TownMap {...layer} />
     </>
