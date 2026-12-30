@@ -26,7 +26,7 @@ Node.js 22.18+ and WebGL required; verified with Node.js 26.
 - **Walk as yourself** (H): WASD, Shift to run, E to say hi (the citizen answers from its observed status), F to throw a ball.
 - **Football** (G, or ⌘K → "Play football"): a 3-minute simulated match at the Ministry of Sport. WASD + Shift move you, hold F to charge a kick where you face, E passes. Idle and done citizens play (up to 4 a side, you join the Lanterns); working, blocked, unknown and offline ones never do. Nothing is sent to any agent. Code: `components/game/football/`.
 - **⌘K** command palette: any citizen, any place, any action.
-- **Full-screen terminal** (Enter on a selected citizen, or ⌘K): the maw-ui god-view layout in xterm.js, **read-only**.
+- **Full-screen terminal** (Enter on a selected citizen, or ⌘K): one citizen's screen in xterm.js. It always opens **read-only**; on the hosted page only the button "Type into NAME" gives the keyboard to the agent. Esc closes it.
 - **Music** (B): a generated score that follows Bangkok's day and night.
 - **Themes**: Blocky, Retro, Survivors, Protagonists, Urban (Settings or ⌘K).
 

@@ -19,6 +19,7 @@ registerHooks({
       const source = `import {createStore} from ${JSON.stringify(vanilla)}; export function create(init) { const api=createStore(init); const hook=selector=>selector(api.getState()); return Object.assign(hook,api); }`;
       return { url: 'data:text/javascript,' + encodeURIComponent(source), shortCircuit: true };
     }
+    if (specifier === 'next/dynamic') return { url: 'data:text/javascript,export default () => () => null', shortCircuit: true };
     if (specifier.startsWith('@/') || specifier.startsWith('.')) {
       const base = specifier.startsWith('@/') ? resolve(root, specifier.slice(2)) : fileURLToPath(new URL(specifier, context.parentURL));
       const path = [base, `${base}.ts`, `${base}.tsx`].find(value => existsSync(value) && statSync(value).isFile());
@@ -348,7 +349,7 @@ test('session links survive a failed roster request, a fresh tab and terminal hi
     useOffice.setState({ sources: [...roster.sources, { id: 'maw', status: 'connected' }], bots: [...roster.bots, { id: 'maw:A', status: 'idle' }] });
     assert.deepEqual(identities(), [null, 'herdr:B', null]);
 
-    await t.test('Back from B to A revokes prior picks for E and Enter', () => {
+    await t.test('Back from B to A: E and Enter open read only, only the button grants input', () => {
       stop();
       location = new URL('https://town.test/?walk=1&as=herdr%3AA');
       useOffice.setState({ ...initial, ...roster, pickedResidentIds: new Set(['herdr:B']) }, true);
@@ -372,7 +373,7 @@ test('session links survive a failed roster request, a fresh tab and terminal hi
       closeTerminal();
       selectCitizen(a);
       press('e');
-      assert.equal(useOffice.getState().terminalInput, a.id);
+      assert.equal(useOffice.getState().terminalInput, null, 'a pick in the page does not grant input either');
     });
 
     for (const reason of ['missing', 'offline']) {
@@ -496,27 +497,41 @@ test('URL-picked residents stay read-only until the visitor explicitly enables i
   assert.equal(useOffice.getState().terminalInput, live.id, 'the explicit Type into button still grants input');
 });
 
-test('E and Enter authorize residents the visitor picked in the page', () => {
-  useOffice.setState({ ...initial, bots: [live], walking: true, walkingAs: live.id, selected: null, pickedResidentIds: new Set() }, true);
-  selectCitizen(live);
-  press('Enter');
+test('Enter and E never take the keyboard, also for a resident picked in the page', () => {
+  useOffice.setState({ ...initial, bots: [live], walking: true, walkingAs: live.id }, true);
+  runAction({ kind: 'follow', id: live.id }); // a name in the finder, then one Enter too many, and four more
+  for (let i = 0; i < 5; i++) press('Enter');
   assert.equal(useOffice.getState().terminalFull, live.id);
-  assert.equal(useOffice.getState().terminalInput, live.id, 'Enter authorizes the dossier selected in-page');
+  assert.equal(useOffice.getState().terminalInput, null, 'only the button "Type into NAME" gives the keyboard');
 
   closeTerminal();
-  useOffice.setState({ selected: live.id, hudPanel: 'residents' });
-  press('Enter');
-  assert.equal(useOffice.getState().terminalInput, null, 'a covered dossier is not visible');
-
-  closeTerminal();
-  useOffice.setState({ hudPanel: null });
-  press('Enter');
-  assert.equal(useOffice.getState().terminalInput, live.id);
-
-  closeTerminal();
-  useOffice.setState({ selected: null });
+  useOffice.setState({ selected: null, walking: true, walkingAs: live.id });
   press('e');
-  assert.equal(useOffice.getState().terminalInput, live.id);
+  assert.equal(useOffice.getState().terminalFull, live.id);
+  assert.equal(useOffice.getState().terminalInput, null);
+
+  assert.equal(enableTerminalInput(live.id), true);
+  openTerminal(live.id);
+  assert.equal(useOffice.getState().terminalInput, null, 'opening anew gives the keyboard back');
+});
+
+test('Esc closes the terminal also while the agent has the keyboard; moving on takes Alt then', async () => {
+  const { terminalKey } = await import('../components/term/term.keys.ts');
+  assert.deepEqual(terminalKey({ key: 'Escape' }, true), { kind: 'close' });
+  assert.deepEqual(terminalKey({ key: 'Escape' }, false), { kind: 'close' });
+  for (const key of ['Enter', '1', 'ArrowLeft', 'y']) assert.equal(terminalKey({ key }, true), null, `${key} belongs to the agent`);
+  assert.deepEqual(terminalKey({ key: 'ArrowRight', altKey: true }, true), { kind: 'step', by: 1 });
+  assert.deepEqual(terminalKey({ key: '3' }, false), { kind: 'pick', index: 2 });
+  assert.equal(terminalKey({ key: 'Enter' }, false), null, 'read only: nothing happens');
+});
+
+test('the head of the terminal begins with whose it is and the way out', async () => {
+  const { default: TerminalPopup } = await import('../components/term/term.popup.tsx');
+  useOffice.setState({ ...initial, bots: [{ ...live, host: 'local', pane: 'demo:1' }], terminalFull: live.id }, true);
+  const html = renderToStaticMarkup(React.createElement(TerminalPopup));
+  const at = ['<h2 class="term-name">', 'Live Oracle</h2>', 'aria-label="Close terminal"', 'READ ONLY', 'aria-label="Neighbours"'].map(part => html.indexOf(part));
+  assert.ok(at.every(index => index >= 0), String(at));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
 });
 
 test('offline residents cannot be opened or authorized for terminal input', () => {
@@ -529,7 +544,7 @@ test('offline residents cannot be opened or authorized for terminal input', () =
   assert.equal(useOffice.getState().terminalInput, null);
 });
 
-test('a failed source or disconnected fleet revokes input before the next keystroke', async t => {
+test('a failed source or disconnected fleet revokes input before the next keystroke, and leaves the terminal open', async t => {
   const { refreshFleet } = await import('../components/store.ts');
   const resident = { ...live, source: 'herdr' };
   const fetch = t.mock.method(globalThis, 'fetch');
@@ -542,6 +557,7 @@ test('a failed source or disconnected fleet revokes input before the next keystr
     await refreshFleet();
     const state = useOffice.getState();
     assert.equal(state.bots[0].status, 'offline');
-    assert.deepEqual([state.walkingAs, state.terminalFull, state.terminalInput], [null, null, null]);
+    assert.deepEqual([state.walkingAs, state.terminalInput], [null, null]);
+    assert.equal(state.terminalFull, live.id, 'what you read stays open, read only');
   }
 });

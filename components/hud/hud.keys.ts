@@ -16,9 +16,7 @@ export function handleHudKey(event: KeyboardEvent) {
     const target = action === "open-terminal" ? state.selected ?? state.walkingAs : state.walkingAs;
     if (target && !state.preview && !(action === "interact" && matchActive())) {
       event.preventDefault();
-      const visibleDossier = state.selected === target && !state.hudPanel && !state.atlasOpen;
-      const pickedInPage = state.pickedResidentIds.has(target);
-      openTerminal(target, { select: false, input: pickedInPage && (action === "interact" || visibleDossier) });
+      openTerminal(target, { select: false }); // always read only: a key never takes the agent's keyboard, only the button "Type into NAME" does
     }
     return;
   }

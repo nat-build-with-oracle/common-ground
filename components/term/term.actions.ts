@@ -1,13 +1,13 @@
 import { setOffice, useOffice } from "../store";
 
-/** Opening a terminal only grants input for an explicit typing shortcut. */
-export function openTerminal(id: string, { select = true, input = false } = {}) {
+/** Opening a terminal never grants input: it always opens read only, and moving to another one gives the keyboard back. */
+export function openTerminal(id: string, { select = true } = {}) {
   const state = useOffice.getState();
   const live = state.bots.some(bot => bot.id === id && bot.status !== "offline");
   if (state.preview || !live) return false;
   setOffice({
     terminalFull: id,
-    terminalInput: input ? id : null,
+    terminalInput: null,
     ...(select ? { selected: id, pickedResidentIds: new Set(state.pickedResidentIds).add(id) } : {}),
   });
   return true;
