@@ -47,6 +47,23 @@ test('all 52 waiting citizens have distinct destinations and quiet routines stay
   } finally {nav.destroy();}
 });
 
+test('whoever begins to wait arrives at the petition office, past colleagues at their desks', async () => {
+  const town = Array.from({ length: 40 }, (_, i) => { const status = i % 6 === 0 ? 'working' : i % 4 === 1 ? 'idle' : 'done'; return { ...bots[0], id: `herdr:local:made-up-${String(i).padStart(2, '0')}`, project: `project-${i}`, status, working: status === 'working' }; });
+  const world = buildWorld(town, [{ id: 'work', name: 'Oracle campus' }]);
+  const run = (nav, seconds, done = () => false) => { for (let i = 0; i < seconds * 30 && !done(); i++) nav.update(1 / 30); };
+  const rest = await Nav.create(world, town);
+  try { run(rest, 5); assert.deepEqual([...rest.rts].filter(([, rt]) => !rt.arrived).map(([id]) => id), [], 'at rest everybody has settled'); } finally { rest.destroy(); }
+  for (const one of town.filter(bot => bot.working)) for (const [status, kind] of [['blocked', 'waiting'], ['done', undefined]]) {
+    const nav = await Nav.create(world, town), rt = nav.rts.get(one.id);
+    try {
+      nav.think(0, town.map(bot => bot === one ? { ...bot, status, working: false } : bot), [], []);
+      if (kind) assert.equal(rt.goal.kind, kind);
+      run(nav, 60, () => rt.arrived);
+      assert.ok(rt.arrived, `${one.id} -> ${status}: ${Math.hypot(rt.x - rt.goal.x, rt.z - rt.goal.z).toFixed(1)} m short after a minute`);
+    } finally { nav.destroy(); }
+  }
+});
+
 test('the human walks in every direction from where they enter, and leaves cleanly', async () => {
   const { humanSpawn } = await import('../components/world.ts');
   const world = buildWorld(bots, [{ id: 'work', name: 'Oracle campus' }]);
